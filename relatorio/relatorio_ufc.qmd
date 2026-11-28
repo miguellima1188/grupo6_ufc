@@ -2,9 +2,9 @@
 title: "Análise Estatística dos Dados Históricos do UFC"
 subtitle: "CE302 — Elementos de Programação para Estatística"
 author:
-  - name: "Felipe"
+  - name: "Felipe Antunes da Silva"
     affiliation: "Estudante de graduação em Estatística, UFPR"
-  - name: "Lucas"
+  - name: "Lucas Renan Kopp de França"
     affiliation: "Estudante de graduação em Estatística, UFPR"
   - name: "Miguel Antunes de Lima"
     affiliation: "Estudante de graduação em Estatística, UFPR"
