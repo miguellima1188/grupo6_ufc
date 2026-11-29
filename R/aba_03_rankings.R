@@ -1,5 +1,8 @@
 aba_03_ui <- function(id) {
   ns <- NS(id)
+  anos_disp <- as.numeric(format(as.Date(rankings_limpo$date), "%Y"))
+  ano_min   <- min(anos_disp, na.rm = TRUE)
+  ano_max   <- max(anos_disp, na.rm = TRUE)
   
   categorias_rank <- c("Todas", sort(unique(na.omit(rankings_atual$weight_class))))
   
@@ -9,28 +12,38 @@ aba_03_ui <- function(id) {
       value_box(
         title = "Líder / Campeão Atual",
         value = textOutput(ns("kpi_lider")),
-        theme = "danger"
+        theme = "danger",
+        p(textOutput(ns("kpi_lider_sub"))),
       ),
       value_box(
         title = "Atletas no Histórico",
         value = textOutput(ns("kpi_total_atletas")),
-        theme = "dark"
+        theme = "dark",
+        p(textOutput(ns("kpi_atletas_sub"))),
       ),
       value_box(
         title = "Recorde de Semanas",
         value = textOutput(ns("kpi_recorde")),
-        theme = "secondary"
+        theme = "secondary",
+        p(textOutput(ns("kpi_recorde_sub"))),
       ),
       value_box(
         title = "Última Atualização",
         value = textOutput(ns("kpi_data")),
-        theme = "dark"
+        theme = "dark",
+        p(textOutput(ns("kpi_data_sub"))),
       )
     ),
     layout_sidebar(
       sidebar = sidebar(
         title = "Filtros",
         width = 280,
+        radioButtons(
+          ns("genero"),
+          "Gênero:",
+          choices  = c("Todos", "Masculino", "Feminino"),
+          selected = "Todos"
+        ),
         selectInput(
           ns("categoria"),
           "Categoria de Peso:",
@@ -47,12 +60,6 @@ aba_03_ui <- function(id) {
           ),
           selected = "semanas_ranqueado"
         ),
-        radioButtons(
-          ns("genero"),
-          "Gênero:",
-          choices  = c("Todos", "Masculino", "Feminino"),
-          selected = "Todos"
-        ),
         sliderInput(
           ns("top_n"),
           "Quantidade de Atletas no Gráfico:",
@@ -61,12 +68,20 @@ aba_03_ui <- function(id) {
           value = 15,
           step  = 1
         ),
+        sliderInput(
+          ns("periodo"),
+          "Período (Anos):",
+          min   = ano_min,
+          max   = ano_max,
+          value = c(ano_min, ano_max),
+          sep   = ""
+        ),
         tags$hr(),
         tags$small(
           class = "text-muted",
-          tags$p("Cobertura: 2010 a 2026. O último ano está incompleto."),
+          tags$p("Cobertura: 2013 a 2026. O último ano pode estar incompleto."),
           tags$p(
-            "Nota: na base original, o campeão é codificado como posição 0 (exibido como 'Campeão').",
+            "Nota: na base original, o campeão é codificado como posição 0 (exibido como 'Campeão'). ",
             "Atletas que mudaram de categoria aparecem em registros separados por divisão."
           )
         )
@@ -124,7 +139,17 @@ aba_03_server <- function(id) {
     })
     
     longevidade_filtrada <- reactive({
-      df <- ranking_longevidade
+      req(input$periodo)
+      
+      df <- rankings_limpo %>%
+        mutate(
+          date = as.Date(date),
+          ano  = as.numeric(format(date, "%Y"))
+        ) %>%
+        filter(
+          ano >= input$periodo[1],
+          ano <= input$periodo[2]
+        )
       
       if (input$genero == "Feminino") {
         df <- df %>% filter(grepl("^Women", weight_class, ignore.case = TRUE))
@@ -135,7 +160,27 @@ aba_03_server <- function(id) {
       if (input$categoria != "Todas") {
         df <- df %>% filter(weight_class == input$categoria)
       }
-      df
+      
+      if (nrow(df) == 0) {
+        return(tibble(
+          fighter                 = character(),
+          weight_class            = character(),
+          semanas_ranqueado       = integer(),
+          semanas_top5            = integer(),
+          semanas_campeao_ou_top1 = integer(),
+          melhor_posicao          = numeric()
+        ))
+      }
+      
+      df %>%
+        group_by(fighter, weight_class) %>%
+        summarise(
+          semanas_ranqueado       = n_distinct(date),
+          semanas_top5            = sum(rank <= 5, na.rm = TRUE),
+          semanas_campeao_ou_top1 = sum(rank <= 1, na.rm = TRUE),
+          melhor_posicao          = min(rank, na.rm = TRUE),
+          .groups                 = "drop"
+        )
     })
     
     output$kpi_lider <- renderText({
@@ -169,6 +214,7 @@ aba_03_server <- function(id) {
       if (nrow(df) == 0 || all(is.na(df$date))) return("—")
       format(max(as.Date(df$date), na.rm = TRUE), "%d/%m/%Y")
     })
+    
     output$grafico_longevidade <- renderPlotly({
       rotulo_metrica <- switch(
         input$metrica,
@@ -188,15 +234,19 @@ aba_03_server <- function(id) {
         ) %>%
         filter(!is.na(valor), valor > 0) %>%
         arrange(desc(valor)) %>%
-        slice_head(n = input$top_n)
+        slice_head(n = input$top_n) %>%
+        mutate(
+          destaque = if_else(row_number() == 1, "Líder", "Demais")
+        )
       
       validate(need(nrow(df_plot) > 0, "Nenhum atleta encontrado para essa métrica e categoria."))
       
       p <- ggplot(
         df_plot,
         aes(
-          x    = reorder(etiqueta, valor),
-          y    = valor,
+          x    = valor,
+          y    = reorder(etiqueta, valor),
+          fill = destaque,
           text = paste0(
             "<b>", fighter, "</b>",
             "<br>Categoria: ", weight_class,
@@ -205,15 +255,28 @@ aba_03_server <- function(id) {
           )
         )
       ) +
-        geom_col(fill = "#D20A0A", alpha = 0.85) +
-        coord_flip() +
-        labs(
-          x = NULL,
-          y = rotulo_metrica
+        geom_col(width = 0.72, show.legend = FALSE) +
+        geom_text(
+          aes(label = format(valor, big.mark = ".")),
+          hjust = -0.15,
+          size  = 3.2,
+          color = "#1F2937"
         ) +
-        theme_minimal()
+        scale_fill_manual(values = c("Líder" = "#D20A0A", "Demais" = "#334155")) +
+        expand_limits(x = max(df_plot$valor, na.rm = TRUE) * 1.12) +
+        labs(
+          x = rotulo_metrica,
+          y = NULL
+        ) +
+        theme_minimal() +
+        theme(
+          panel.grid.major.y = element_blank(),
+          panel.grid.minor   = element_blank(),
+          legend.position    = "none"
+        )
       
-      ggplotly(p, tooltip = "text")
+      ggplotly(p, tooltip = "text") %>%
+        layout(showlegend = FALSE)
     })
     
     output$tabela_ranking <- renderDT({
@@ -285,6 +348,37 @@ aba_03_server <- function(id) {
       )
       
       tags$ul(itens)
+    })
+    
+    output$kpi_lider_sub <- renderText({
+      if (input$categoria == "Todas") {
+        paste0("Gênero: ", input$genero)
+      } else {
+        input$categoria
+      }
+    })
+    
+    output$kpi_atletas_sub <- renderText({
+      df <- longevidade_filtrada()
+      if (nrow(df) == 0) return("Sem registros")
+      n_champ <- df %>% filter(melhor_posicao == 0) %>% summarise(n = n_distinct(fighter)) %>% pull(n)
+      paste0(format(n_champ, big.mark = "."), " já foram campeões")
+    })
+    
+    output$kpi_recorde_sub <- renderText({
+      df <- longevidade_filtrada()
+      if (nrow(df) == 0) return("Sem registros")
+      top1 <- df %>%
+        mutate(valor = .data[[input$metrica]]) %>%
+        filter(!is.na(valor)) %>%
+        arrange(desc(valor)) %>%
+        slice(1)
+      paste0(top1$fighter, " (", top1$weight_class, ")")
+    })
+    
+    output$kpi_data_sub <- renderText({
+      df_atual <- atual_filtrado()
+      paste0(format(nrow(df_atual), big.mark = "."), " posições ranqueadas")
     })
     
   })
