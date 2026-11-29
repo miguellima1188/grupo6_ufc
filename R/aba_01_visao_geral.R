@@ -283,8 +283,11 @@ aba_01_server <- function(id) {
       p <- ggplot(df_met, aes(x = Pct, y = reorder(Metodo, Pct), fill = Metodo, text = tooltip)) +
         geom_col(width = 0.6, show.legend = FALSE) +
         geom_text(
-          aes(label = paste0(format(Pct, decimal.mark = ","), "%")),
-          hjust = -0.15, size = 3.5, color = "#1F2937"
+          aes(
+            x     = Pct + 3.8,
+            label = paste0(format(Pct, decimal.mark = ","), "%")
+          ),
+          size = 3.5, color = "#1F2937"
         ) +
         scale_fill_manual(
           values = c("KO/TKO" = COR_UFC_VERMELHO, "Finalização" = "#1D3557", "Decisão" = "#64748B")
@@ -315,8 +318,11 @@ aba_01_server <- function(id) {
       p <- ggplot(df_cat, aes(x = Atletas, y = reorder(weight_class, Atletas), fill = destaque, text = tooltip)) +
         geom_col(width = 0.7, show.legend = FALSE) +
         geom_text(
-          aes(label = format(Atletas, big.mark = ".")),
-          hjust = -0.15, size = 3.2, color = "#1F2937"
+          aes(
+            x     = Atletas + 23,
+            label = format(Atletas, big.mark = ".")
+          ),
+          size = 3.2, color = "#1F2937"
         ) +
         scale_fill_manual(values = c("Líder" = COR_UFC_VERMELHO, "Demais" = "#334155")) +
         expand_limits(x = max(df_cat$Atletas, na.rm = TRUE) * 1.16) +
