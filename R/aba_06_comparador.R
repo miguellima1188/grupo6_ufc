@@ -71,7 +71,7 @@ aba_06_server <- function(id) {
   moduleServer(id, function(input, output, session) {
     
     base <- comparador_atletas %>%
-      filter(!is.na(name)) %>%
+      filter(!is.na(name), name != "Dan Severn") %>%
       distinct(name, .keep_all = TRUE) %>%
       mutate(
         height_cm = na_if(height_cm, 0),
