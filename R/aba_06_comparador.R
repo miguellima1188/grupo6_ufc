@@ -82,8 +82,16 @@ aba_06_server <- function(id) {
       arrange(desc(wins), name) %>%
       pull(name)
     
-    updateSelectizeInput(session, "atleta_a", choices = nomes, selected = nomes[1], server = TRUE)
-    updateSelectizeInput(session, "atleta_b", choices = nomes, selected = nomes[2], server = TRUE)
+    nomes_padrao <- base %>%
+      filter(
+        if_all(all_of(unname(metricas_radar)), ~ !is.na(.x)),
+        sig_str_landed > 0
+      ) %>%
+      arrange(desc(wins), name) %>%
+      pull(name)
+    
+    updateSelectizeInput(session, "atleta_a", choices = nomes, selected = nomes_padrao[1], server = TRUE)
+    updateSelectizeInput(session, "atleta_b", choices = nomes, selected = nomes_padrao[2], server = TRUE)
     
     pegar_atleta <- function(nm) {
       base %>% filter(name == nm) %>% slice(1)
