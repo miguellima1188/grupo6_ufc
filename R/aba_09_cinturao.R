@@ -279,7 +279,7 @@ cin_graf_disputadores <- function(disp, top_n) {
                                  "Derrotas" = COR_UFC_ESCURO,
                                  "Sem resultado (NC)" = COR_UFC_CINZA)) +
     labs(title = "Quem mais disputou o cinturão", x = NULL,
-         y = "Disputas de cinturão", fill = NULL) +
+         y = NULL, fill = NULL) +
     tema_ufc
 }
 
