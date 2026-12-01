@@ -8,7 +8,7 @@ author:
     affiliation: "Estudante de graduação em Estatística, UFPR"
   - name: "Miguel Antunes de Lima"
     affiliation: "Estudante de graduação em Estatística, UFPR"
-  - name: "Rafael Dias"
+  - name: "Rafael Aparecido Dias"
     affiliation: "Estudante de graduação em Estatística, UFPR"
 date: today
 date-format: "DD/MM/YYYY"
@@ -128,6 +128,8 @@ formata_pct <- function(x) {
 lutas <- readRDS("../dados_limpos/ufc_lutas_completo.rds")
 atletas <- readRDS("../dados_limpos/atletas_limpo.rds")
 rankings <- readRDS("../dados_limpos/rankings_limpo.rds")
+categorias <- readRDS("../dados_limpos/comparacao_categorias.rds")
+comparador <- readRDS("../dados_limpos/comparador_atletas.rds")
 locais <- readRDS("../dados_limpos/locais_mais_eventos.rds")
 paises <- readRDS("../dados_limpos/paises_mais_eventos.rds")
 ```
@@ -158,11 +160,15 @@ O script `scripts/02_limpeza_ufc.R` padroniza datas e textos, converte pesos de 
 
 ## Técnicas estatísticas e computacionais
 
-As contagens anuais usam as lutas com data registrada. Para os métodos de encerramento, as decisões por unanimidade, divisão e maioria foram agrupadas. A proporção de cada método usa como denominador as lutas com método informado.
+As contagens anuais usam as lutas com data registrada. Para os métodos de encerramento, as decisões por unanimidade, divisão e maioria foram agrupadas. A proporção de cada método usa como denominador as lutas com método informado. Para as técnicas de KO/TKO e finalização, as frequências são somadas a partir de `raio_x_finalizacoes.rds`, que padroniza as variações dos rótulos originais. A distribuição por técnica considera os registros com detalhe informado dentro de cada método.
 
 A comparação entre vencedores e derrotados considera lutas com vencedor identificado como vermelho ou azul. Para cada variável, calcula-se a diferença entre os valores do vencedor e do derrotado. Altura e envergadura são medidas em centímetros. Os indicadores de desempenho registram as vitórias anteriores no UFC e a média de quedas aplicadas por 15 minutos, conforme o dicionário de dados [@tidytuesdayUfc2026]. A comparação usa pares com valores finitos. Medidas de altura ou envergadura iguais a zero são tratadas como ausentes, e os empates na variável permanecem no denominador. As proporções são calculadas para o conjunto das lutas e por categoria de peso, com o número de pares válidos indicado para cada medida. As lutas em peso combinado mantêm a classificação *Catch Weight* da base.
 
-Nos perfis, valores iguais a zero em altura, envergadura e idade são tratados como ausentes. O resumo por categoria apresenta a média e o número de registros disponíveis para cada medida. Nos rankings divisionais, a permanência é medida pelo número de datas distintas em que cada atleta aparece, e a melhor posição corresponde ao menor valor registrado, com zero representando o campeão. Nas sínteses por gênero, a média da permanência considera cada combinação de atleta e divisão, enquanto os totais de atletas e campeões contam cada atleta uma vez em cada grupo. O retrato mais recente considera a última data disponível na base divisional.
+Nos perfis, valores iguais a zero em altura, envergadura e idade são tratados como ausentes. O resumo por categoria apresenta a média e o número de registros disponíveis para cada medida. O recorte dos recordes inclui atletas com pelo menos cinco lutas no cartel. Cada recorde considera os valores disponíveis para o respectivo indicador e preserva os empates.
+
+A comparação individual usa os dois atletas com mais vitórias entre os perfis com as nove medidas disponíveis e média positiva de golpes significativos acertados. Para cada medida, o percentil empírico corresponde à porcentagem dos valores válidos da base de referência que são menores ou iguais ao valor do atleta. A base utiliza um registro por nome, converte medidas físicas iguais a zero em valores ausentes e segue a exclusão de Dan Severn adotada no comparador do projeto, cujo registro tem lacunas nas medidas físicas e de desempenho.
+
+Nos rankings divisionais, a permanência é medida pelo número de datas distintas em que cada atleta aparece. Usa-se a melhor posição por atleta, divisão e data para distinguir o campeão (posição zero), as posições 1 a 5 e as posições 6 a 15. Nas sínteses por gênero, a média da permanência considera cada combinação de atleta e divisão, enquanto os totais de atletas e campeões contam cada atleta uma vez em cada grupo. O retrato mais recente considera a última data disponível na base divisional.
 
 Para as disputas de cinturão, aplica-se a correção de classificação documentada em `R/aba_09_cinturao.R` na versão integrada à `main`. O recorte usa as lutas marcadas como disputa de título com cinco rounds programados, mantém os registros de 11/07/2020 que o módulo identifica como exceção e retira as lutas da lista de exclusão do módulo. A taxa de vitória é calculada entre as disputas com vencedor registrado. Na análise geográfica, cada evento é contado uma vez pela combinação de nome, data e local, e as variações de endereço para a mesma cidade e país são somadas.
 
@@ -187,13 +193,15 @@ Os resultados geográficos do relatório são reproduzidos a partir de `locais_m
 #| fig-cap: "Número de lutas registradas por ano."
 
 anos <- table(format(lutas$date, "%Y"))
+ultimo_ano <- max(as.integer(names(anos)))
+anos_anteriores <- anos[as.integer(names(anos)) < ultimo_ano]
 plot(as.integer(names(anos)), as.integer(anos), type = "o",
      pch = 16, col = "#245775", xlab = "Ano", ylab = "Lutas registradas")
 ```
 
 [Fonte: elaboração própria com dados do TidyTuesday [@tidytuesdayUfc2026].]{.small}
 
-A base contém `r nrow(lutas)` lutas com datas entre `r format(min(lutas$date, na.rm = TRUE), "%d/%m/%Y")` e `r format(max(lutas$date, na.rm = TRUE), "%d/%m/%Y")`. A @fig-lutas-ano mostra que `r names(which.max(anos))` teve a maior contagem do recorte, com `r max(anos)` lutas. Os anos nas extremidades da série podem ter cobertura parcial.
+A base contém `r nrow(lutas)` lutas com datas entre `r format(min(lutas$date, na.rm = TRUE), "%d/%m/%Y")` e `r format(max(lutas$date, na.rm = TRUE), "%d/%m/%Y")`. Entre os anos anteriores a `r ultimo_ano`, a maior contagem foi a de `r names(which.max(anos_anteriores))`, com `r max(anos_anteriores)` lutas. A @fig-lutas-ano inclui as `r as.integer(anos[as.character(ultimo_ano)])` lutas do último ano, cuja cobertura termina na última data disponível.
 
 ## Métodos de encerramento
 
@@ -259,11 +267,87 @@ No período observado, as decisões representaram `r formata_pct(percentuais_per
 
 ### Métodos de encerramento e duração das lutas por categoria de peso
 
-[aguardando analise]
+A análise usa o resumo `comparacao_categorias.rds`, com um mínimo de 30 lutas por grupo. Os percentuais de KO/TKO, finalização e decisão consideram as lutas com método informado. A duração média usa as lutas com tempo registrado.
+
+```{r}
+#| label: tbl-metodos-categoria
+#| tbl-cap: "Métodos de encerramento e duração média por categoria de peso."
+
+categorias <- categorias[categorias$total_lutas >= 30, ]
+categorias <- categorias[order(-categorias$total_lutas), ]
+tabela_metodos_categoria <- data.frame(
+  Categoria = categorias$weight_class,
+  Lutas = categorias$total_lutas,
+  KO = 100 * categorias$pct_ko,
+  Finalizacao = 100 * categorias$pct_sub,
+  Decisao = 100 * categorias$pct_dec,
+  Duracao = categorias$tempo_medio_seg / 60
+)
+maior_nocaute <- tabela_metodos_categoria[which.max(tabela_metodos_categoria$KO), ]
+mais_longa <- tabela_metodos_categoria[which.max(tabela_metodos_categoria$Duracao), ]
+mais_curta <- tabela_metodos_categoria[which.min(tabela_metodos_categoria$Duracao), ]
+
+knitr::kable(
+  tabela_metodos_categoria, row.names = FALSE, digits = 1,
+  col.names = c("Categoria", "Lutas", "KO/TKO (%)", "Finalização (%)",
+                "Decisão (%)", "Duração média (min)"),
+  format.args = list(decimal.mark = ",")
+)
+```
+
+[Fonte: elaboração própria com dados do TidyTuesday [@tidytuesdayUfc2026].]{.small}
+
+Na @tbl-metodos-categoria, *`r maior_nocaute$Categoria`* apresentou a maior proporção de KO/TKO, com `r formata_pct(maior_nocaute$KO)`. A duração média variou de `r formatC(mais_curta$Duracao, format = "f", digits = 1, decimal.mark = ",")` minutos em *`r mais_curta$Categoria`* a `r formatC(mais_longa$Duracao, format = "f", digits = 1, decimal.mark = ",")` em *`r mais_longa$Categoria`*. O segundo grupo teve `r mais_longa$Lutas` lutas no recorte. Os métodos menos frequentes explicam por que os três percentuais podem somar menos de 100%.
 
 ### Técnicas de nocaute e finalização
 
-[aguardando analise]
+```{r}
+#| label: tbl-tecnicas-encerramento
+#| tbl-cap: "Cinco detalhes mais frequentes em lutas encerradas por KO/TKO e finalização."
+
+detalhes <- readRDS("../dados_limpos/raio_x_finalizacoes.rds")
+rotulos_encerramento <- c("KO/TKO" = "KO/TKO", SUB = "Finalização")
+codigos_encerramento <- names(rotulos_encerramento)
+tecnicas <- aggregate(total_lutas ~ finish + finish_details_limpo,
+                      data = detalhes[detalhes$finish %in% codigos_encerramento, ],
+                      FUN = sum)
+com_detalhe <- tapply(tecnicas$total_lutas, tecnicas$finish, sum)
+total_por_metodo <- table(factor(lutas$finish, levels = codigos_encerramento))
+sem_detalhe <- total_por_metodo - com_detalhe[codigos_encerramento]
+
+rotulos_tecnicas <- c(
+  Punches = "Socos", Kicks = "Chutes", Elbows = "Cotoveladas",
+  Knees = "Joelhadas", "Flying Knee" = "Joelhada voadora",
+  "Rear Naked Choke" = "Mata-leão", "Guillotine Choke" = "Guilhotina",
+  Armbar = "Chave de braço", "Arm Triangle" = "Triângulo de braço",
+  "Triangle Choke" = "Triângulo"
+)
+
+tabela_tecnicas <- do.call(rbind, lapply(codigos_encerramento, function(codigo) {
+  grupo <- tecnicas[tecnicas$finish == codigo, ]
+  grupo <- head(grupo[order(-grupo$total_lutas, grupo$finish_details_limpo), ], 5)
+  traducao <- rotulos_tecnicas[grupo$finish_details_limpo]
+  data.frame(
+    Metodo = unname(rotulos_encerramento[codigo]),
+    Detalhe = ifelse(is.na(traducao), grupo$finish_details_limpo, traducao),
+    Lutas = grupo$total_lutas,
+    Percentual = 100 * grupo$total_lutas / com_detalhe[[codigo]]
+  )
+}))
+lideres_tecnicas <- tabela_tecnicas[!duplicated(tabela_tecnicas$Metodo), ]
+
+knitr::kable(
+  tabela_tecnicas, row.names = FALSE, digits = 1,
+  col.names = c("Método", "Detalhe registrado", "Lutas", "% dos casos com detalhe"),
+  format.args = list(decimal.mark = ",")
+)
+```
+
+[Fonte: elaboração própria com dados do TidyTuesday [@tidytuesdayUfc2026].]{.small}
+
+Entre as lutas com detalhe informado, o registro mais frequente foi *`r lideres_tecnicas$Detalhe[1]`* no grupo KO/TKO, com `r lideres_tecnicas$Lutas[1]` casos (`r formata_pct(lideres_tecnicas$Percentual[1])`). Nas finalizações, liderou o detalhe *`r lideres_tecnicas$Detalhe[2]`*, com `r lideres_tecnicas$Lutas[2]` casos (`r formata_pct(lideres_tecnicas$Percentual[2])`). Os percentuais da @tbl-tecnicas-encerramento usam todos os casos com detalhe do respectivo método, incluindo os detalhes fora dos cinco primeiros.
+
+O detalhe ficou ausente em `r as.integer(sem_detalhe["KO/TKO"])` dos `r as.integer(total_por_metodo["KO/TKO"])` registros de KO/TKO e em `r as.integer(sem_detalhe["SUB"])` das `r as.integer(total_por_metodo["SUB"])` finalizações. As frequências descrevem o subconjunto identificado e dependem da cobertura do registro.
 
 ## Diferenças entre vencedores e derrotados
 
@@ -380,6 +464,10 @@ perfil <- do.call(rbind, lapply(perfis, function(grupo) {
 mais_registros <- perfil[which.max(perfil$Registros), ]
 maior_altura <- perfil[which.max(perfil$Altura), ]
 menor_altura <- perfil[which.min(perfil$Altura), ]
+medidas_pareadas <- with(atletas, which(
+  total_fights >= 5 & is.finite(height_cm) & is.finite(reach_cm)
+))
+envergadura_maior <- with(atletas[medidas_pareadas, ], 100 * mean(reach_cm > height_cm))
 
 knitr::kable(
   perfil, row.names = FALSE, digits = 1,
@@ -393,13 +481,100 @@ knitr::kable(
 
 A categoria *`r mais_registros$Categoria`* teve o maior número de registros (`r mais_registros$Registros`). A altura média variou de `r formatC(menor_altura$Altura, format = "f", digits = 1, decimal.mark = ",")` cm em *`r menor_altura$Categoria`* a `r formatC(maior_altura$Altura, format = "f", digits = 1, decimal.mark = ",")` cm em *`r maior_altura$Categoria`*. Os denominadores da @tbl-perfil-categorias variam entre medidas devido aos valores ausentes. Ao todo, `r nrow(atletas) - sum(perfil$Registros)` registros ficaram fora da tabela por falta de categoria.
 
+Entre os `r length(medidas_pareadas)` perfis com pelo menos cinco lutas no cartel e ambas as medidas informadas, a envergadura foi maior que a altura em `r formata_pct(envergadura_maior)` dos casos.
+
 ## Recordes dos atletas
 
-[aguardando analise]
+```{r}
+#| label: tbl-recordes-atletas
+#| tbl-cap: "Maiores valores dos indicadores de cartel entre os atletas com pelo menos cinco lutas."
+
+atletas_recordes <- atletas[which(!is.na(atletas$name) & atletas$total_fights >= 5), ]
+indicadores_recordes <- c(
+  "Vitórias" = "wins",
+  "Vitórias por KO/TKO" = "ko_tko_win",
+  "Vitórias por finalização" = "sub_wins",
+  "Vitórias por decisão" = "dec_wins",
+  "Vitórias por KO/TKO ou finalização" = "total_finishes",
+  "Lutas no cartel" = "total_fights",
+  "Derrotas" = "losses"
+)
+recordes <- do.call(rbind, lapply(names(indicadores_recordes), function(indicador) {
+  valores <- atletas_recordes[[indicadores_recordes[[indicador]]]]
+  validos <- is.finite(valores)
+  maximo <- max(valores[validos])
+  nomes <- atletas_recordes$name[validos & valores == maximo]
+  data.frame(
+    Indicador = indicador,
+    Atleta = paste(sort(unique(nomes)), collapse = ", "),
+    Valor = maximo,
+    Registros = sum(validos)
+  )
+}))
+knitr::kable(recordes, row.names = FALSE,
+             col.names = c("Indicador", "Atleta", "Valor", "Registros válidos"))
+```
+
+[Fonte: elaboração própria com dados do TidyTuesday [@tidytuesdayUfc2026].]{.small}
+
+A @tbl-recordes-atletas compara os maiores valores registrados em `r nrow(atletas_recordes)` perfis com pelo menos cinco lutas no cartel. `r recordes$Atleta[1]` aparece com o maior número de vitórias, `r recordes$Valor[1]`. As contagens se referem ao cartel de carreira registrado na base de perfis. O volume de lutas ajuda a interpretar os totais, pois atletas com carreiras mais longas tiveram mais oportunidades de acumular vitórias e derrotas.
 
 ## Comparação individual entre atletas
 
-[aguardando analise]
+```{r}
+#| label: tbl-comparacao-atletas
+#| tbl-cap: "Valores e percentis empíricos de dois atletas com indicadores completos."
+
+medidas_comparador <- c(
+  "Altura (cm)" = "height_cm",
+  "Envergadura (cm)" = "reach_cm",
+  "Taxa de vitórias" = "win_rate",
+  "Golpes significativos acertados por minuto" = "sig_str_landed",
+  "Defesa de golpes significativos" = "sig_str_defense",
+  "Quedas aplicadas por 15 min" = "takedown_avg",
+  "Defesa de quedas" = "takedown_defense",
+  "Tentativas de finalização por 15 min" = "submission_avg",
+  "Knockdowns por 15 min" = "knockdown_avg"
+)
+campos_comparador <- unname(medidas_comparador)
+base_comparacao <- comparador[!is.na(comparador$name) & comparador$name != "Dan Severn", ]
+base_comparacao <- base_comparacao[!duplicated(base_comparacao$name), ]
+medidas_fisicas <- c("height_cm", "reach_cm")
+base_comparacao[medidas_fisicas] <- lapply(base_comparacao[medidas_fisicas], function(x) {
+  replace(x, x %in% 0, NA)
+})
+completos <- complete.cases(base_comparacao[campos_comparador])
+candidatos <- base_comparacao[which(completos & base_comparacao$sig_str_landed > 0), ]
+selecionados <- head(candidatos[order(-candidatos$wins, candidatos$name), ], 2)
+golpes_por_minuto <- formatC(selecionados$sig_str_landed, format = "f", digits = 2,
+                            decimal.mark = ",")
+
+percentis_atletas <- vapply(campos_comparador, function(campo) {
+  referencia <- base_comparacao[[campo]]
+  100 * ecdf(referencia[is.finite(referencia)])(selecionados[[campo]])
+}, numeric(nrow(selecionados)))
+
+linha_atleta <- function(i) {
+  valores <- unlist(selecionados[i, campos_comparador], use.names = FALSE)
+  taxas <- campos_comparador %in% c("win_rate", "sig_str_defense", "takedown_defense")
+  exibicao <- formatC(valores, format = "f", digits = 2, decimal.mark = ",")
+  exibicao[taxas] <- formata_pct(100 * valores[taxas])
+  sprintf("%s (P%s)", exibicao,
+          formatC(percentis_atletas[i, ], format = "f", digits = 1, decimal.mark = ","))
+}
+
+tabela_comparacao <- data.frame(
+  Indicador = names(medidas_comparador),
+  Atleta_A = linha_atleta(1),
+  Atleta_B = linha_atleta(2)
+)
+knitr::kable(tabela_comparacao, row.names = FALSE,
+             col.names = c("Indicador", selecionados$name))
+```
+
+[Fonte: elaboração própria com dados do TidyTuesday [@tidytuesdayUfc2026].]{.small}
+
+Na @tbl-comparacao-atletas, cada célula apresenta a medida original e o percentil correspondente, indicado por P. `r selecionados$name[1]` registrou `r golpes_por_minuto[1]` golpes significativos acertados por minuto e `r selecionados$name[2]`, `r golpes_por_minuto[2]`. A defesa de golpes significativos foi de `r formata_pct(100 * selecionados$sig_str_defense[1])` e `r formata_pct(100 * selecionados$sig_str_defense[2])`, respectivamente. Esses indicadores descrevem dimensões distintas do desempenho. A referência reúne diferentes divisões de peso, e a comparação se limita a dois perfis selecionados pelo número de vitórias e pela disponibilidade de dados.
 
 ## Permanência dos atletas nos rankings
 
@@ -413,25 +588,29 @@ por_atleta_categoria <- split(
   divisionais, list(divisionais$weight_class, divisionais$fighter), drop = TRUE
 )
 permanencia <- do.call(rbind, lapply(por_atleta_categoria, function(grupo) {
+  posicao_por_data <- tapply(grupo$rank, grupo$date, min)
   data.frame(
     Atleta = grupo$fighter[1],
     Categoria = grupo$weight_class[1],
-    Datas = length(unique(grupo$date)),
-    Melhor = min(grupo$rank),
-    Datas_campeao = length(unique(grupo$date[grupo$rank == 0]))
+    Datas = length(posicao_por_data),
+    Melhor = min(posicao_por_data),
+    Datas_campeao = sum(posicao_por_data == 0),
+    Datas_top1a5 = sum(posicao_por_data %in% 1:5),
+    Datas_top6a15 = sum(posicao_por_data %in% 6:15)
   )
 }))
 permanencia <- permanencia[order(-permanencia$Datas, permanencia$Melhor,
                                  permanencia$Atleta, permanencia$Categoria), ]
 knitr::kable(
   head(permanencia, 5), row.names = FALSE,
-  col.names = c("Atleta", "Categoria", "Datas no ranking", "Melhor posição", "Datas como campeão")
+  col.names = c("Atleta", "Categoria", "Datas no ranking", "Melhor posição",
+                "Como campeão", "Posições 1 a 5", "Posições 6 a 15")
 )
 ```
 
 [Fonte: elaboração própria com dados do TidyTuesday [@tidytuesdayUfc2026].]{.small}
 
-Entre `r format(min(divisionais$date), "%d/%m/%Y")` e `r format(max(divisionais$date), "%d/%m/%Y")`, a maior permanência observada foi a de `r permanencia$Atleta[1]` na categoria *`r permanencia$Categoria[1]`*, com `r permanencia$Datas[1]` datas no ranking. A @tbl-ranking-permanencia conta aparições em publicações distintas. Um atleta pode sair e voltar ao ranking durante esse intervalo.
+Entre `r format(min(divisionais$date), "%d/%m/%Y")` e `r format(max(divisionais$date), "%d/%m/%Y")`, a maior permanência observada foi a de `r permanencia$Atleta[1]` na categoria *`r permanencia$Categoria[1]`*, com `r permanencia$Datas[1]` datas no ranking, das quais `r permanencia$Datas_campeao[1] + permanencia$Datas_top1a5[1]` como campeão ou entre as cinco primeiras posições. A @tbl-ranking-permanencia conta aparições em publicações distintas. Um atleta pode sair e voltar ao ranking durante esse intervalo.
 
 ### Histórico e último ranking por gênero
 
@@ -552,9 +731,9 @@ O histórico contém `r total_eventos` eventos distribuídos por `r nrow(paises)
 
 # Conclusão {#sec-conclusao}
 
-O número de lutas registradas variou ao longo do tempo. A `r tolower(names(frequencias)[1])` foi o desfecho mais frequente e teve participação maior entre as lutas femininas no período. Na comparação por confronto, os vencedores tiveram maior envergadura em `r formata_pct(resumo_vencedores["alcance", "maior"])` dos pares válidos. O percentual variou entre categorias de peso, e a disponibilidade das medidas foi desigual entre os indicadores.
+O número de lutas registradas variou ao longo do tempo. A `r tolower(names(frequencias)[1])` foi o desfecho mais frequente e teve participação maior entre as lutas femininas no período. As técnicas mais registradas em KO/TKO e finalização foram, respectivamente, `r tolower(lideres_tecnicas$Detalhe[1])` e `r tolower(lideres_tecnicas$Detalhe[2])`. Na comparação por confronto, os vencedores tiveram maior envergadura em `r formata_pct(resumo_vencedores["alcance", "maior"])` dos pares válidos. O percentual variou entre categorias de peso, e a disponibilidade das medidas foi desigual entre os indicadores.
 
-As categorias apresentaram perfis físicos distintos, e as datas de publicação dos rankings permitiram identificar os atletas com mais aparições por divisão. O recorte corrigido de cinturão reuniu `r nrow(disputas)` disputas. No histórico de eventos, `r tabela_paises$Pais[1]` concentrou `r formata_pct(tabela_paises$Percentual[1])` das ocorrências.
+As categorias apresentaram perfis físicos e durações médias de luta distintos. A maior proporção de KO/TKO foi registrada em *`r maior_nocaute$Categoria`* (`r formata_pct(maior_nocaute$KO)`). As datas de publicação dos rankings permitiram identificar os atletas com mais aparições por divisão e a distribuição das suas posições. O recorte corrigido de cinturão reuniu `r nrow(disputas)` disputas. No histórico de eventos, `r tabela_paises$Pais[1]` concentrou `r formata_pct(tabela_paises$Percentual[1])` das ocorrências.
 
 A cobertura das bases, os valores ausentes e a repetição de atletas limitam a interpretação. As comparações são descritivas e os percentuais agregados podem refletir diferenças na composição dos confrontos por categoria e período.
 
