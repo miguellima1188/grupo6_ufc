@@ -20,3 +20,22 @@
 ### 2.2 Adapta
 
 - **Esquema inicial e organização do repositório.** A Adapta foi usada para montar o esquema inicial do projeto e a organização das pastas e arquivos do repositório.
+
+
+# Declaração de Uso de Inteligência Artificial
+
+**Trabalho:** Análise Estatística dos Dados Históricos do UFC (Trabalho Final CE302)
+**Data:** 02/12/2026
+
+## 1. Ferramentas utilizadas
+
+| Ferramenta | Desenvolvedora | Versão / modelo | Período de uso |
+|---|---|---|---|
+| Gemini | Google | Gemini | 26/11 - 02/12 |
+
+## 2. Partes do trabalho em que houve uso de IA
+
+### 2.1 Gemini (Google)
+
+- **Refinamento visual e de código das abas 1, 2, 3 e 4.** O Gemini me ajudou a ajustar detalhes visuais e de código em R Shiny nas quatro primeiras abas do painel, como o deslocamento dos rótulos nos gráficos de barras interativos (`ggplot2`/`plotly`), a padronização de filtros (gênero, ano de estreia e recorte temporal do ranking a partir de 2013) e a resolução de dúvidas pontuais de sintaxe. As decisões sobre quais métricas exibir, o tratamento estatístico dos dados e a validação final das visualizações foram minhas.
+- **Apoio no roteiro de apresentação e dúvidas operacionais.** O Gemini foi usado para revisar a clareza e o tempo do roteiro do vídeo de apresentação das abas 1 a 4, além de tirar dúvidas pontuais sobre o uso do Git no RStudio e a manipulação de arquivos `.qmd`.
