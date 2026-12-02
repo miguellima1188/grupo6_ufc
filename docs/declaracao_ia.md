@@ -2,7 +2,7 @@
 
 **Trabalho:** Análise Estatística dos Dados Históricos do UFC (Trabalho Final CE302)
 **Data:** 01/12/2026
-
+**Autor:** Miguel Antunes de Lima
 ## 1. Ferramentas utilizadas
 
 | Ferramenta | Desenvolvedora | Versão / modelo | Período de uso |
@@ -26,6 +26,7 @@
 
 **Trabalho:** Análise Estatística dos Dados Históricos do UFC (Trabalho Final CE302)
 **Data:** 02/12/2026
+**Autor:** Felipe Antunes da Silva
 
 ## 1. Ferramentas utilizadas
 
