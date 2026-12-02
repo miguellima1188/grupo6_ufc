@@ -737,6 +737,16 @@ As categorias apresentaram perfis físicos e durações médias de luta distinto
 
 A cobertura das bases, os valores ausentes e a repetição de atletas limitam a interpretação. As comparações são descritivas e os percentuais agregados podem refletir diferenças na composição dos confrontos por categoria e período.
 
+::: {.callout-note}
+# Declaração de Uso de Inteligência Artificial
+
+Na elaboração do relatório, ferramentas de inteligência artificial generativa auxiliaram a estruturação, a redação e a revisão do texto, a preparação de trechos de código em R e a formatação e renderização no Quarto.
+
+No desenvolvimento do aplicativo, o Claude (Anthropic) auxiliou na preparação das abas 8 a 10 e no levantamento das coordenadas do mapa, e o Gemini (Google) apoiou ajustes nas abas 1 a 4 e no roteiro do vídeo. A ferramenta Adapta foi utilizada para auxiliar a organização inicial do repositório. [Declaração de uso de IA do projeto](https://github.com/miguellima1188/ufc/blob/main/docs/declaracao_ia.md).
+
+Os resultados numéricos, as tabelas e os gráficos foram gerados pela execução do código em R a partir dos dados tratados do projeto. Os autores são responsáveis pelo conteúdo apresentado, pelas interpretações e pelas conclusões.
+:::
+
 # Referências {.unnumbered}
 
 ::: {#refs}
