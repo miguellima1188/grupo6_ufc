@@ -1,7 +1,7 @@
-# UFC — Trabalho Final CE302
+# UFC - Trabalho Final CE302
 
 Análise de dados e aplicativo Shiny sobre o Ultimate Fighting Championship (UFC),
-desenvolvidos como trabalho final da disciplina CE302 — Elementos de Programação para Estatística.
+desenvolvidos como trabalho final da disciplina CE302 - Elementos de Programação para Estatística.
 
 ## Links
 
